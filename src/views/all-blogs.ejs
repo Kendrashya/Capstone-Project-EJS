@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Blogs</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <h1>All Blog Posts</h1>
+    <ul>
+        <% blogs.forEach(blog => { %>
+            <li>
+                <div id="view-<%= blog.id %>">
+                    <h2><%= blog.title %></h2>
+                    <p><%= blog.content %></p>
+                    <button onclick="enableEdit('<%= blog.id %>')">Edit</button>
+                    <button onclick="deleteBlog('<%= blog.id %>')">Delete</button>
+                </div>
+                <div id="edit-<%= blog.id %>" style="display:none;">
+                    <form onsubmit="submitEdit(event, '<%= blog.id %>')">
+                        <input type="text" name="title" value="<%= blog.title %>" required>
+                        <textarea name="content" required><%= blog.content %></textarea>
+                        <button type="submit">Save</button>
+                        <button type="button" onclick="cancelEdit('<%= blog.id %>')">Cancel</button>
+                    </form>
+                </div>
+            </li>
+        <% }) %>
+    </ul>
+    <a href="/add">Add New Blog</a>
+    <%- include('partials/footer') %>
+</body>
+<script>
+function enableEdit(id) {
+    document.getElementById('view-' + id).style.display = 'none';
+    document.getElementById('edit-' + id).style.display = 'block';
+}
+
+function cancelEdit(id) {
+    document.getElementById('edit-' + id).style.display = 'none';
+    document.getElementById('view-' + id).style.display = 'block';
+}
+
+function submitEdit(event, id) {
+    event.preventDefault();
+    const form = event.target;
+    const data = {
+        title: form.title.value,
+        content: form.content.value
+    };
+
+    fetch(`/edit/${id}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(updatedBlog => {
+        console.log(updatedBlog);
+        // Update the DOM with new values
+        document.querySelector(`#view-${id} h2`).textContent = updatedBlog.data.title;
+        document.querySelector(`#view-${id} p`).textContent = updatedBlog.data.content;
+        cancelEdit(id);
+    })
+    .catch(err => {
+        alert('Error updating blog');
+    });
+}
+
+
+function deleteBlog(id) {
+    fetch(`/delete/${id}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(res => {
+        if (res.ok) {
+            // Remove the blog's <li> from the DOM
+            const li = document.getElementById('view-' + id).closest('li');
+            li.parentNode.removeChild(li);
+        } else {
+            alert('Error deleting blog');
+        }
+    })
+    .catch(err => {
+        alert('Error deleting blog');
+    });
+}
+</script>
+</script>
+</html>
